@@ -1,11 +1,11 @@
-'use strict';
+﻿'use strict';
 /* 機電主任每日巡查 — 個人離線工具 */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const WORK_ITEMS = ['臨時水電', '版配管', '牆柱配管', '給水配管', '排水配管', '糞管/通氣管', '消防配管', '弱電配管', '穿線', '開關插座安裝', '燈具安裝', '配電盤/電箱', '衛浴器具安裝', '設備安裝', '試水/試壓', '絕緣/接地測試', '台電/外管線', '接地系統'];
 const DEFECT_CATS = ['電力', '給水', '排水', '消防', '弱電', '空調', '衛浴設備', '臨時水電', '工安', '其他'];
 const SEVERITIES = ['一般', '重要', '緊急'];
 const WX_PRESETS = ['晴', '晴時多雲', '多雲', '陰', '陣雨', '雨', '大雨', '雷雨', '颱風'];
-const DEFAULT_SITES = ['東唐莊園', '東唐境', '東唐漾'];
+const DEFAULT_SITES = ['東唐莊園', '東唐境', '東唐漾', '東唐蒔光'];
 
 /* ---------- 小工具 ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -780,10 +780,20 @@ async function loadLogo() {
 async function init() {
   $('#brand').innerHTML = `${BRAND_SVG}<div class="brand-text"><b>東唐建設機構</b><small>DONG TANG CONSTRUCTION GROUP</small></div>`;
   await loadSites();
-  if (!S.sites.length) {
-    for (const [i, name] of DEFAULT_SITES.entries()) await DB.put('sites', { id: uid(), name, address: '', lat: null, lon: null, order: i });
-    await loadSites();
+  // 預設工地：每個名稱只自動加入一次（使用者刪除後不會再冒出來）
+  let seeded = [];
+  try { seeded = JSON.parse(localStorage.getItem('seededSites') || '[]'); } catch { /* ignore */ }
+  if (!seeded.length && S.sites.length) seeded = DEFAULT_SITES.slice(0, 3); // v1.0.0 已建立的預設工地
+  let added = false;
+  for (const name of DEFAULT_SITES) {
+    if (seeded.includes(name)) continue;
+    seeded.push(name);
+    if (S.sites.some(s => s.name === name)) continue;
+    await DB.put('sites', { id: uid(), name, address: '', lat: null, lon: null, order: S.sites.length + DEFAULT_SITES.indexOf(name) });
+    added = true;
   }
+  localStorage.setItem('seededSites', JSON.stringify(seeded));
+  if (added) await loadSites();
   if (!getSite(S.siteId)) S.siteId = S.sites[0]?.id || '';
   bindView(); bindSettingsInputs();
   document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => navigate(b.dataset.tab)));
