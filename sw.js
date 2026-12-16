@@ -1,5 +1,5 @@
 ﻿/* 離線快取：第一次開啟後，整個 APP 不需網路即可使用 */
-const CACHE = 'mep-insp-v1.1.2';
+const CACHE = 'mep-insp-v1.1.3';
 const ASSETS = [
   './', './index.html', './css/app.css', './js/db.js', './js/zip.js', './js/docx.js', './js/app.js',
   './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
